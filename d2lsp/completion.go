@@ -186,7 +186,8 @@ func getTextUntilPosition(text string, line, column int, utf16Pos bool) string {
 	}
 
 	result := strings.Join(lines[:line], "\n")
-	if len(result) > 0 {
+	// Even an empty first line contributes a newline to the parsed prefix.
+	if line > 0 {
 		result += "\n"
 	}
 	column = columnByteOffset(lines[line], column, utf16Pos)
