@@ -398,7 +398,7 @@ func Run(ctx context.Context, ms *xmain.State) (err error) {
 				inputPath = filepath.Join(inputPath, "index.d2")
 			}
 		}
-		if filepath.Ext(outputPath) == ".ppt" {
+		if strings.EqualFold(filepath.Ext(outputPath), ".ppt") {
 			return xmain.UsageErrorf("D2 does not support ppt exports, did you mean \"pptx\"?")
 		}
 

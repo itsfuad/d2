@@ -50,13 +50,12 @@ func getOutputFormat(stdoutFormatFlag *string, outputPath string) (exportExtensi
 
 func getExportExtension(outputPath string) exportExtension {
 	ext := filepath.Ext(outputPath)
-	for _, kext := range SUPPORTED_EXTENSIONS {
-		if kext == exportExtension(ext) {
-			return exportExtension(ext)
+	for _, supported := range SUPPORTED_EXTENSIONS {
+		if strings.EqualFold(ext, string(supported)) {
+			return supported
 		}
 	}
-	// default is svg
-	return exportExtension(SVG)
+	return SVG
 }
 
 func (ex exportExtension) supportsAnimation() bool {
