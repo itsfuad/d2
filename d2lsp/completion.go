@@ -162,8 +162,22 @@ func getCompletionItems(text string, line, column int, utf16Pos bool) ([]Complet
 		), nil
 	case "icon.":
 		return getLabelCompletions(), nil
-	case "near", "near:":
-		return getNearCompletions(), nil
+	case "near", "near:", "nested.near:":
+		items := []CompletionItem{{
+			Label: "(object ID)", Kind: KeywordCompletion, Detail: "e.g. container.inner_shape",
+		}}
+		if keyword != "nested.near:" {
+			items = append(items, getPositionCompletions(d2ast.NearConstantsArray, "shape position")...)
+		}
+		return items, nil
+	case "label.near:":
+		return getPositionCompletions(d2ast.LabelPositionsArray, "label position"), nil
+	case "icon.near:":
+		return getPositionCompletions(d2ast.LabelPositionsArray, "icon position"), nil
+	case "tooltip.near:":
+		return getPositionCompletions(d2ast.TooltipPositionsArray, "tooltip position"), nil
+	case "tooltip.":
+		return []CompletionItem{{Label: "near", Kind: StyleCompletion, Detail: "tooltip position", InsertText: "near: "}}, nil
 	case "tooltip:", "tooltip":
 		return getTooltipCompletions(), nil
 	case "annotation", "annotation.":
@@ -304,6 +318,9 @@ func (s completionScope) keywordContext(text string, m *d2ast.Map, line, column 
 			child := completionScope{root: n.MapKey.Value.Map}
 			if len(n.MapKey.Edges) == 0 && key != nil {
 				child = completionScope{root: s.root, path: s.qualified(key.Path)}
+			} else if key != nil {
+				// Retain the attribute in (a -> b)[0].tooltip: {near: ...}.
+				child.path = key.Path
 			}
 			child.edgeField, child.annotationField, child.layout = edgeField, annotationField, s.layout
 			if lastKeyword == "shape" || lastKeyword == "layout" {
@@ -384,6 +401,10 @@ func (s completionScope) keywordContext(text string, m *d2ast.Map, line, column 
 			if edgeField == "connection.icon.near" || edgeField == "connection.icon.shape" || edgeField == "connection.icon.style.animated" {
 				return edgeField + ":"
 			}
+			if lastKeyword == "near" {
+				owner := s.qualified(key.Path[:len(key.Path)-1])
+				return nearContext(owner)
+			}
 			if lastKeyword == "layout" {
 				if len(n.MapKey.Edges) != 0 || s.edgeField != "" {
 					return ""
@@ -444,11 +465,33 @@ func (s completionScope) keywordContext(text string, m *d2ast.Map, line, column 
 			if strings.EqualFold(firstPart, "fill-pattern") {
 				return "fill-pattern."
 			}
+			if firstPart == "tooltip" || firstPart == "icon" {
+				return firstPart + "."
+			}
 			return firstPart
 		}
 	}
 
 	return ""
+}
+
+// A position belongs to the attribute immediately before near. Only shapes
+// accept object IDs, and only top-level shapes can use fixed anchors.
+func nearContext(owner []*d2ast.StringBox) string {
+	owner = owner[len(boardPrefixOf(owner)):]
+	if len(owner) >= 2 && d2ast.Keyword(owner[0].Unbox()) == "classes" {
+		owner = owner[2:]
+	}
+	if len(owner) > 0 {
+		switch field := d2ast.Keyword(owner[len(owner)-1].Unbox()); field {
+		case "tooltip", "label", "icon", "annotation":
+			return field + ".near:"
+		}
+	}
+	if len(owner) > 1 {
+		return "nested.near:"
+	}
+	return "near:"
 }
 
 // A partially written shape value cannot be compiled yet. Walk its authored
@@ -1091,24 +1134,15 @@ func getLabelCompletions() []CompletionItem {
 	}}
 }
 
-func getNearCompletions() []CompletionItem {
-	items := make([]CompletionItem, 0, len(d2ast.LabelPositionsArray)+1)
-
-	items = append(items, CompletionItem{
-		Label:      "(object ID)",
-		Kind:       KeywordCompletion,
-		Detail:     "e.g. container.inner_shape",
-		InsertText: "",
-	})
-
-	for _, pos := range d2ast.LabelPositionsArray {
-		item := CompletionItem{
+func getPositionCompletions(positions []string, detail string) []CompletionItem {
+	items := make([]CompletionItem, len(positions))
+	for i, pos := range positions {
+		items[i] = CompletionItem{
 			Label:      pos,
 			Kind:       KeywordCompletion,
-			Detail:     "label position",
+			Detail:     detail,
 			InsertText: pos,
 		}
-		items = append(items, item)
 	}
 	return items
 }
@@ -1168,15 +1202,7 @@ func getAnnotationShapeCompletions() []CompletionItem {
 }
 
 func getAnnotationNearCompletions() []CompletionItem {
-	items := make([]CompletionItem, len(d2ast.AnnotationPositionsArray))
-	for i, position := range d2ast.AnnotationPositionsArray {
-		items[i] = CompletionItem{
-			Label:      position,
-			Kind:       KeywordCompletion,
-			InsertText: position,
-		}
-	}
-	return items
+	return getPositionCompletions(d2ast.AnnotationPositionsArray, "")
 }
 
 func getIconCompletions() []CompletionItem {
