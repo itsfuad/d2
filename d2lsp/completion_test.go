@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/d2lang/d2/d2ast"
 	"github.com/d2lang/d2/d2target"
 )
 
@@ -261,7 +262,7 @@ layers: {
 			text:   "a -> b: { label.near: }",
 			line:   0,
 			column: 21,
-			want:   getNearCompletions(),
+			want:   getPositionCompletions(d2ast.LabelPositionsArray, "label position"),
 		},
 		{
 			name:   "direction completions",
@@ -289,7 +290,7 @@ layers: {
 			text:   "a: { icon.near: }",
 			line:   0,
 			column: 15,
-			want:   getNearCompletions(),
+			want:   getPositionCompletions(d2ast.LabelPositionsArray, "icon position"),
 		},
 		{
 			name: "icon map",
