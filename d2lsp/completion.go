@@ -136,7 +136,7 @@ func getCompletionItems(text string, line, column int, utf16Pos bool) ([]Complet
 			{Label: "shape", Kind: StyleCompletion, Detail: "native icon", InsertText: "shape: "},
 			{Label: "style", Kind: StyleCompletion, Detail: "icon animation and border radius", InsertText: "style."},
 		}, nil
-	case "connection.icon.near:":
+	case "connection.icon.near:", "sequence.label.near:":
 		var items []CompletionItem
 		for _, pos := range d2ast.LabelPositionsArray {
 			if d2ast.LabelPositionsMapping[pos].IsEdgePosition() {
@@ -361,7 +361,7 @@ func (s completionScope) keywordContext(text string, m *d2ast.Map, line, column 
 						return holder + "." + nested
 					}
 				}
-				return nested
+				return s.connectionLabelContext(n.MapKey, nested)
 			}
 			if edgeField == "connection.icon" || edgeField == "connection.icon.style" {
 				return edgeField + "."
@@ -403,7 +403,7 @@ func (s completionScope) keywordContext(text string, m *d2ast.Map, line, column 
 			}
 			if lastKeyword == "near" {
 				owner := s.qualified(key.Path[:len(key.Path)-1])
-				return nearContext(owner)
+				return s.connectionLabelContext(n.MapKey, nearContext(owner))
 			}
 			if lastKeyword == "layout" {
 				if len(n.MapKey.Edges) != 0 || s.edgeField != "" {
@@ -492,6 +492,26 @@ func nearContext(owner []*d2ast.StringBox) string {
 		return "nested.near:"
 	}
 	return "near:"
+}
+
+// Check the enclosing layout only when a label belongs to a connection.
+// The same label on an actor or an ordinary edge allows all label positions.
+func (s completionScope) connectionLabelContext(k *d2ast.Key, field string) string {
+	if field != "label.near:" || len(k.Edges) == 0 {
+		return field
+	}
+	owner := s.path
+	if k.Key != nil {
+		owner = s.qualified(k.Key.Path)
+	}
+	board := len(boardPrefixOf(owner))
+	for i := len(owner); i >= board; i-- {
+		scope := layoutAt(s.root, owner[:i])
+		if layout := scope.value("layout"); layout != nil && strings.EqualFold(layout.ScalarString(), d2target.LayoutSequence) {
+			return "sequence.label.near:"
+		}
+	}
+	return field
 }
 
 // A partially written shape value cannot be compiled yet. Walk its authored
