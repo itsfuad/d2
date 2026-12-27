@@ -14,7 +14,7 @@
 
 #### Bugfixes ⛑️
 
-- **CLI file extensions.** D2 recognizes mixed-case output extensions. For example, exporting to `diagram.PNG` now writes a PNG file.
+- **CLI file extensions.** D2 recognizes mixed-case output and font extensions. For example, exporting to `diagram.PNG` now writes a PNG file.
 
 - **Keyword casing.** Mixed-case text transforms, fill patterns, boolean styles and named label, icon and tooltip positions now render like their lowercase forms. Filters recognize mixed-case built-in names such as `&Leaf` and `&Src`. Labels, URLs and endpoint IDs keep their original spelling.
 

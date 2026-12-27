@@ -50,3 +50,25 @@ func TestExportExtensionCase(t *testing.T) {
 		}
 	})
 }
+
+func TestFontExtensionCase(t *testing.T) {
+	dir := t.TempDir()
+	font, err := os.ReadFile(filepath.Join("..", "..", "d2renderers", "d2fonts", "ttf", "SourceSansPro-Regular.ttf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, ext := range []string{".ttf", ".TTF", ".TtF", ".otf"} {
+		path := filepath.Join(dir, "font"+ext)
+		if err := os.WriteFile(path, font, 0600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := imageCLI(t, dir, "a", "--font-regular", path, "out.svg")
+		if ext == ".otf" {
+			if err == nil || !strings.Contains(err.Error(), "expected .ttf") {
+				t.Errorf("unsupported extension %s: %v", ext, err)
+			}
+		} else if err != nil {
+			t.Errorf("font extension %s: %v", ext, err)
+		}
+	}
+}

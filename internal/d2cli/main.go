@@ -1495,7 +1495,7 @@ func getFileName(path string) string {
 }
 
 func loadFont(ms *xmain.State, path string) ([]byte, error) {
-	if filepath.Ext(path) != ".ttf" {
+	if !strings.EqualFold(filepath.Ext(path), ".ttf") {
 		return nil, fmt.Errorf("expected .ttf file but %s has extension %s", path, filepath.Ext(path))
 	}
 	ttf, err := os.ReadFile(path)
