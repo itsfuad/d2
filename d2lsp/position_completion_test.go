@@ -43,6 +43,12 @@ func TestNearCompletionContexts(t *testing.T) {
 		{"a -> b: {icon.near: |}", edgePositions, false},
 		{"(a -> b)[0].icon: {near: |}", edgePositions, false},
 		{"a -> b: {label.near: |}", d2ast.LabelPositionsArray, false},
+		{"layout: sequence; a -> b: {label.near: |}", edgePositions, false},
+		{"layout: sequence; (a -> b)[0].label.near: |", edgePositions, false},
+		{"box: {layout: sequence; a -> b: {label: hi {near: |}}}", edgePositions, false},
+		{"layout: sequence; scenarios.alt: {a -> b: {label.near: |}}", edgePositions, false},
+		{"layout: sequence; layers.alt: {a -> b: {label.near: |}}", d2ast.LabelPositionsArray, false},
+		{"layout: sequence; a.label.near: |", d2ast.LabelPositionsArray, false},
 	} {
 		t.Run(tc.source, func(t *testing.T) {
 			before, after, _ := strings.Cut(tc.source, "|")
