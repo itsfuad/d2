@@ -211,7 +211,7 @@ func TestServeHandlerRenderFormatsAndOptions(t *testing.T) {
 
 	t.Run("txt and ascii routes", func(t *testing.T) {
 		for _, path := range []string{"/render/txt", "/render/ascii"} {
-			req := httptest.NewRequest(http.MethodPost, path+"?ascii-mode=standard", strings.NewReader("a -> b"))
+			req := httptest.NewRequest(http.MethodPost, path+"?ascii-mode=StAnDaRd", strings.NewReader("a -> b"))
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, req)
 			if rec.Code != http.StatusOK {
@@ -220,9 +220,18 @@ func TestServeHandlerRenderFormatsAndOptions(t *testing.T) {
 			if got := rec.Header().Get("Content-Type"); got != "text/plain; charset=utf-8" {
 				t.Fatalf("%s Content-Type = %q", path, got)
 			}
-			if !strings.Contains(rec.Body.String(), "a") {
+			if !strings.Contains(rec.Body.String(), "a") || !strings.Contains(rec.Body.String(), "+") {
 				t.Fatalf("%s body = %q", path, rec.Body.String())
 			}
+		}
+	})
+
+	t.Run("invalid text mode", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/render/txt?ascii-mode=typo", strings.NewReader("a -> b"))
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "ascii-mode") {
+			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 		}
 	})
 

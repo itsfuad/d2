@@ -600,11 +600,11 @@ func (s *diagramServer) parseRenderRequest(w http.ResponseWriter, r *http.Reques
 
 	asciiMode := s.asciiMode
 	if query.Has("ascii-mode") {
-		v := strings.ToLower(query.Get("ascii-mode"))
-		if v != "standard" && v != "extended" {
-			return serveRequest{}, badRequestError("invalid ascii-mode %q: expected \"standard\" or \"extended\"", v)
+		mode, err := parseASCIIMode(query.Get("ascii-mode"))
+		if err != nil {
+			return serveRequest{}, badRequestError("invalid ascii-mode %q: %v", query.Get("ascii-mode"), err)
 		}
-		asciiMode = v
+		asciiMode = mode
 	}
 
 	target := s.target

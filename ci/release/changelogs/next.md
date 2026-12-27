@@ -16,6 +16,8 @@
 
 - **CLI file extensions.** D2 recognizes mixed-case output and font extensions. For example, exporting to `diagram.PNG` now writes a PNG file.
 
+- **Text output.** The CLI and watch mode accept mixed-case ASCII modes such as `STANDARD` and report invalid modes before writing a text file.
+
 - **Keyword casing.** Mixed-case text transforms, fill patterns, boolean styles and named label, icon and tooltip positions now render like their lowercase forms. Filters recognize mixed-case built-in names such as `&Leaf` and `&Src`. Labels, URLs and endpoint IDs keep their original spelling.
 
 - **Text diagrams.** Long connection labels leave nearby boxes and other labels intact. [#3523](https://github.com/d2lang/d2/issues/3523)

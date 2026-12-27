@@ -58,6 +58,15 @@ func getExportExtension(outputPath string) exportExtension {
 	return SVG
 }
 
+func parseASCIIMode(value string) (string, error) {
+	switch mode := strings.ToLower(value); mode {
+	case "standard", "extended":
+		return mode, nil
+	default:
+		return "", fmt.Errorf("expected \"standard\" or \"extended\"")
+	}
+}
+
 func (ex exportExtension) supportsAnimation() bool {
 	return ex == SVG || ex == GIF || ex.usesVideoTimeline()
 }

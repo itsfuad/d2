@@ -72,3 +72,50 @@ func TestFontExtensionCase(t *testing.T) {
 		}
 	}
 }
+
+func TestASCIIExportMode(t *testing.T) {
+	const input = "a -> b"
+	for _, tc := range []struct {
+		name              string
+		env               []string
+		flags             []string
+		standard, invalid bool
+	}{
+		{"standard", nil, []string{"--ascii-mode=standard"}, true, false},
+		{"mixed", nil, []string{"--ascii-mode=StAnDaRd"}, true, false},
+		{"env", []string{"D2_ASCII_MODE=STANDARD"}, nil, true, false},
+		{"flag overrides env", []string{"D2_ASCII_MODE=extended"}, []string{"--ascii-mode=STANDARD"}, true, false},
+		{"default", nil, nil, false, false},
+		{"extended", nil, []string{"--ascii-mode=EXTENDED"}, false, false},
+		{"typo", nil, []string{"--ascii-mode=typo"}, false, true},
+		{"empty", nil, []string{"--ascii-mode="}, false, true},
+		{"bad env", []string{"D2_ASCII_MODE=typo"}, nil, false, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			args := append(tc.flags, "--stdout-format=ascii", "-")
+			data, err := imageCLIWithEnv(t, t.TempDir(), input, tc.env, args...)
+			if tc.invalid {
+				if err == nil || !strings.Contains(err.Error(), "ascii-mode") || len(data) != 0 {
+					t.Fatalf("expected a usage error with no output, got %v and %d bytes", err, len(data))
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.standard {
+				if !bytes.Contains(data, []byte("+")) || bytes.IndexFunc(data, func(r rune) bool { return r > 127 }) >= 0 {
+					t.Fatalf("expected plain ASCII, got %q", data)
+				}
+			} else if !bytes.Contains(data, []byte("┌")) {
+				t.Fatalf("expected Unicode, got %q", data)
+			}
+		})
+	}
+	t.Run("unrelated output", func(t *testing.T) {
+		data, err := imageCLIWithEnv(t, t.TempDir(), input, []string{"D2_ASCII_MODE=typo"}, "--stdout-format=svg", "-")
+		if err != nil || !bytes.Contains(data, []byte("<svg")) {
+			t.Fatalf("text mode affected SVG export: %v", err)
+		}
+	})
+}

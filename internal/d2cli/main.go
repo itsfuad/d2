@@ -230,9 +230,6 @@ func Run(ctx context.Context, ms *xmain.State) (err error) {
 	backgroundFlag := ms.Opts.String("D2_BACKGROUND", "background", "", "", `set to "transparent" for a transparent SVG or PNG canvas. An explicit root style.fill takes precedence. Also configurable through vars.d2-config.background.`)
 
 	asciiModeFlag := ms.Opts.String("D2_ASCII_MODE", "ascii-mode", "", "extended", "ASCII rendering mode for text outputs. Options: 'standard' (basic ASCII chars) or 'extended' (Unicode chars)")
-	if err != nil {
-		return err
-	}
 
 	optionalWarnings := ms.Opts.Flags.StringArray("warn", nil, "with validate, enable an opt-in warning: unmatched-glob or overwritten-style (repeatable)")
 	validationJSON := ms.Opts.Flags.Bool("json", false, "with validate, print a JSON diagnostic report")
@@ -435,6 +432,13 @@ func Run(ctx context.Context, ms *xmain.State) (err error) {
 		}
 	}
 
+	var asciiMode string
+	if isServe || outputFormat == TXT {
+		asciiMode, err = parseASCIIMode(*asciiModeFlag)
+		if err != nil {
+			return xmain.UsageErrorf("invalid --ascii-mode %q: %v", *asciiModeFlag, err)
+		}
+	}
 	if err := d2target.ValidateBackground(*backgroundFlag); err != nil {
 		return xmain.UsageErrorf("--background: %v", err)
 	}
@@ -555,10 +559,6 @@ func Run(ctx context.Context, ms *xmain.State) (err error) {
 		if _, _, err := parseTarget(*targetFlag); err != nil {
 			return err
 		}
-		asciiMode := strings.ToLower(*asciiModeFlag)
-		if asciiMode != "standard" && asciiMode != "extended" {
-			return xmain.UsageErrorf("invalid --ascii-mode %q: expected \"standard\" or \"extended\"", *asciiModeFlag)
-		}
 		requestTimeout := 2 * time.Minute
 		if timeoutFlag != nil {
 			if *timeoutFlag <= 0 || *timeoutFlag > maxServeTimeoutSeconds {
@@ -629,7 +629,7 @@ func Run(ctx context.Context, ms *xmain.State) (err error) {
 			fontFamily:      fontFamily,
 			monoFontFamily:  monoFontFamily,
 			outputFormat:    outputFormat,
-			asciiMode:       *asciiModeFlag,
+			asciiMode:       asciiMode,
 		})
 		if err != nil {
 			return err
@@ -642,7 +642,7 @@ func Run(ctx context.Context, ms *xmain.State) (err error) {
 		return err
 	}
 
-	_, written, err := compile(ctx, ms, localFilesFromContext(ctx), layoutFlag, &renderOpts, fontFamily, monoFontFamily, animateIntervalFlag, animateDurationFlag, video, inputPath, outputPath, boardPath, noChildren, *bundleFlag, forceAppendixFlag, outputFormat, *asciiModeFlag, nil)
+	_, written, err := compile(ctx, ms, localFilesFromContext(ctx), layoutFlag, &renderOpts, fontFamily, monoFontFamily, animateIntervalFlag, animateDurationFlag, video, inputPath, outputPath, boardPath, noChildren, *bundleFlag, forceAppendixFlag, outputFormat, asciiMode, nil)
 	if err != nil {
 		if written {
 			return fmt.Errorf("failed to fully compile (partial render written) %s: %w", ms.HumanPath(inputPath), err)
@@ -1345,12 +1345,9 @@ func renderSingle(ctx context.Context, ms *xmain.State, compileDur time.Duration
 
 func _renderWithPNGEncoder(ctx context.Context, ms *xmain.State, opts d2svg.RenderOpts, inputPath, outputPath string, bundle, forceAppendix bool, ruler *textmeasure.Ruler, diagram *d2target.Diagram, outputFormat exportExtension, asciiMode string, wantPreview bool, pngEncoder *rasterPNGEncoder) ([]byte, bool, error) {
 	if outputFormat == TXT {
-		var charsetType d2ascii.Charset
-		switch asciiMode {
-		case "standard":
+		charsetType := d2ascii.Unicode
+		if asciiMode == "standard" {
 			charsetType = d2ascii.ASCII
-		default: // "extended" or any other value defaults to Unicode
-			charsetType = d2ascii.Unicode
 		}
 
 		renderOpts := &d2ascii.RenderOpts{
